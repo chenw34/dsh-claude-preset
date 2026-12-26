@@ -1,6 +1,6 @@
 {
   "name": "dsh-claude-preset",
-  "version": "1.0.4",
+  "version": "1.0.5-local.1",
   "description": "Claude Code agent preset for DeepSeek Harness",
   "keywords": [
     "dsh",
@@ -42,7 +42,8 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": "^0.4.0-alpha.2"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-agent-preset": ">=0.2.0",

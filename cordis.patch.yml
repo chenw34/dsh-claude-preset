@@ -7,6 +7,8 @@
 #   11 core tool descriptions in each bound agent's child scope (`agent.ctx`)
 #   (`glob`/`grep` remain native so overflow spill files work, and `pwsh`/`bash`
 #   append to DSH's native descriptions)
+# - Local DSH 0.4 compatibility fork: removed the retired workflow-ptc /
+#   tool-workflow rows and the workflowEngine isolation they required.
 # - `plan-mode`: uses Claude Code's structured planning guidance
 # - `compaction-claude-code`: uses Claude Code's 9-section compaction prompt
 - insert:
@@ -344,8 +346,6 @@
           - id: delegation
             name: cordis:group
             group: true
-            isolate:
-              workflowEngine: true
             config:
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
@@ -363,12 +363,6 @@
                 config:
                   provider: fork
                   toolName: subagent_fork
-              - id: workflow-ptc
-                name: '@deepseek-ai/dsh-workflow-ptc'
-                config:
-                  provider: spawn
-              - id: tool-workflow
-                name: '@deepseek-ai/dsh-tool-workflow'
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-todo
