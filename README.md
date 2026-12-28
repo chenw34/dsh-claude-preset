@@ -5,6 +5,8 @@
 为 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 打造的 **Claude Code 智能体预设插件**。  
 将 Claude Code 的行为系统提示词、11 项核心工具描述（其中 `pwsh`/`bash` 采用原生描述 + 追加合并，保留沙箱与提权规则；`glob`/`grep` 保持原生以保留溢出写盘）、Plan Mode 规划结构与 9 段式上下文压缩无缝接入 DSH，同时保留 DSH 原生的沙箱策略、扩展工具与运行时上下文。
 
+> **兼容声明（本地兼容分支 `1.0.5-local.2`）**：适配 **DeepSeek Harness `0.4.0-rc.1`**，`package.json` 声明 `engines.dsh: "^0.4.0-rc.1"`（同时覆盖后续 `0.4.0` 正式版），`peerDependencies` 同步指向 `^0.4.0-rc.1` 并保留 `optional: true`。安装 DSH 时其预检与启动兼容性检查均直接判定通过，**无需配置 `compatibility.json` 或执行 `allow-version` 豁免**。上游 npm `dsh-claude-preset@1.0.4` 仍引用已被 DSH 移除的 `workflow-ptc` / `tool-workflow`，在 `0.4.0-rc.1` 上会报 `never started`，请勿混装。
+
 ---
 
 ## 实测对比（DeepSeek V4.1 1017）
@@ -55,8 +57,8 @@ dsh plugin --profile web add dsh-claude-preset
 > **注意**：
 > - `dsh plugin` 底层调用 `pnpm`，若未安装请先执行 `npm install -g pnpm`。
 > - 若使用 **DSH 桌面端（Electron）**，`dsh plugin --profile desktop` 会提示由桌面端独立管理，请在桌面端界面内的插件管理 / 插件市场中安装。
-> - 如需在本地自行打补丁且避免随 npm 自动更新被覆盖，请锁定版本安装：`dsh plugin add dsh-claude-preset@1.0.4`。
-> - 兼容 **DeepSeek Harness 0.2.2 与 0.3.0**（含 Cordis 4.2 严格 `inject`、作用域工具注册表、`tool-cordis` / `tool-document` / `tool-office` 自动探测）。
+> - 在 DSH `0.4.0-rc.1` 上请安装本本地兼容分支目录（例如桌面端插件管理界面「添加插件」直接填写本地目录 `D:\dsh-claude-preset`），**不要安装上游 npm `dsh-claude-preset@1.0.4`**（含已移除的 workflow 行，会触发 `never started`）。
+> - 兼容 **DeepSeek Harness 0.4.0-rc.1**（`engines.dsh: ^0.4.0-rc.1`），使用作用域工具注册表与 Cordis 严格 `inject`，自动探测 `tool-cordis` / `tool-document`（`tool-office` 在宿主不存在时自动禁用）。
 
 ---
 
@@ -96,7 +98,7 @@ dsh plugin --profile web add dsh-claude-preset
 2. **作用域级工具描述覆盖（`index.js` + `tool-descriptions.js`）**
    - 仅在 `claude-code` 子作用域内覆盖 11 个工具的 `description`：`read`、`write`、`edit`、`bash`、`pwsh`、`todo_write`、`ask_user_question`、`subagent`、`subagent_fork`、`web_fetch`、`web_search`。
    - 对 `pwsh` 与 `bash` 采用「DSH 原生描述 + Claude Code 补充说明」追加合并，完整保留 Windows 沙箱（`ConstrainedLanguage`、`only core types`、`stdio: 'pipe'` `EPERM`）与 `sandbox_permissions` 提权规范。
-   - 保留 `glob` 与 `grep` 的原生工具定义对象，使 `dsh-tool-fs-search` 的超限溢出写盘（spill file）机制继续正常工作；同时保留 `apply_patch`、`read_image`、`jobs`、`schedule`、`goal`、`workflow` 等 DSH 独有能力，并自动探测挂载宿主已安装的 `tool-cordis`、`tool-office`（DSH 0.2.2-rc.5）或 `tool-document`（DSH 0.2.3+ / 0.3.0），同时不影响旧版（如 0.2.2-rc.1）加载。
+   - 保留 `glob` 与 `grep` 的原生工具定义对象，使 `dsh-tool-fs-search` 的超限溢出写盘（spill file）机制继续正常工作；同时保留 `apply_patch`、`read_image`、`jobs`、`schedule`、`goal` 等 DSH 独有能力，并自动探测挂载宿主已安装的 `tool-cordis`、`tool-document` 或 `tool-office`（宿主未提供对应包时自动禁用，不影响预设加载）。
 3. **Plan Mode 规划增强（`cordis.patch.yml`）**
    - 将 `plan-mode` 的引导模板对齐 Claude Code 的计划结构（`Context` → 单一推荐方案 → 关键文件 → 复用工具 → `Verification` 验证闭环）。
 4. **9 段式上下文压缩（`compaction.js` + `cordis.patch.yml`）**
@@ -152,8 +154,8 @@ dsh plugin --profile web add dsh-claude-preset
 1. Restart `dsh web` (or your DSH host) so both the host and browser client load the plugin.
 2. Start a new session and select **Claude Code** (`Claude Code 预设`) from the agent preset selector.
 3. The plugin is layered onto the target profile as a bundle without modifying your DSH installation directory.
-4. If you maintain local modifications and want to avoid automatic npm updates overwriting them, pin the version: `dsh plugin add dsh-claude-preset@1.0.4`.
-5. Compatible with **DeepSeek Harness 0.2.2 and 0.3.0** (Cordis 4.2 strict `inject`, scoped tool registry, and auto-detected `tool-cordis` / `tool-document` / `tool-office`).
+4. On DSH `0.4.0-rc.1`, install this local compatibility fork from its checkout directory (e.g. `D:\dsh-claude-preset` via the desktop Plugins UI) rather than upstream npm `dsh-claude-preset@1.0.4` (which still references removed `workflow-ptc` / `tool-workflow` packages and fails with `never started`).
+5. Compatible with **DeepSeek Harness 0.4.0-rc.1** and declared via `engines.dsh: "^0.4.0-rc.1"` with `peerDependencies` at `^0.4.0-rc.1` (`optional: true`). DSH's install preflight and startup compatibility checks pass without `compatibility.json` or `allow-version` exemptions. Uses the scoped tool registry, strict Cordis `inject`, and auto-detected `tool-cordis` / `tool-document` / `tool-office`.
 
 #### Disabling or Switching Compaction (`dsh-compaction-weave` / `billion-context`)
 
@@ -189,7 +191,7 @@ If you also use `dsh-compaction-weave`, `billion-context`, or another context-ma
 2. **Scoped tool-description shadowing (`index.js` + `tool-descriptions.js`)**:
    - Shadows descriptions on each `claude-code` agent's child scope (`agent.ctx.tools.register`) for 11 tools: `read`, `write`, `edit`, `bash`, `pwsh`, `todo_write`, `ask_user_question`, `subagent`, `subagent_fork`, `web_fetch`, `web_search`.
    - `pwsh` and `bash` append Claude Code's guidance onto DSH's native descriptions so Windows sandbox constraints (`ConstrainedLanguage`, `only core types`, `stdio: 'pipe'` `EPERM`) and `sandbox_permissions` escalation rules remain intact.
-   - `glob` and `grep` remain unshadowed so `dsh-tool-fs-search`'s overflow spill-file creation continues to work, while DSH-only tools (`apply_patch`, `read_image`, `jobs`, `schedule`, `goal`, `workflow`, etc.) stay untouched, and `tool-cordis` / `tool-office` (DSH 0.2.2-rc.5) / `tool-document` (DSH 0.2.3+ / 0.3.0) are auto-detected and mounted when shipped by the host DSH version without breaking older hosts (such as 0.2.2-rc.1).
+   - `glob` and `grep` remain unshadowed so `dsh-tool-fs-search`'s overflow spill-file creation continues to work, while DSH-only tools (`apply_patch`, `read_image`, `jobs`, `schedule`, `goal`, etc.) stay untouched, and `tool-cordis` / `tool-document` / `tool-office` are auto-detected and mounted only when shipped by the host DSH version.
 3. **Plan mode (`cordis.patch.yml`)**:
    - Incorporates Claude Code's plan-writing structure (`Context`, single recommended approach, critical files, reused utilities, `Verification`) while preserving DSH's `exit_plan_mode` / `ask_user_question` / `todo_write` mechanics.
 4. **Context compaction (`compaction.js` + `cordis.patch.yml`)**:
